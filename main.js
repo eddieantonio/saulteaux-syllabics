@@ -35,8 +35,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Add substitutions when substitutions are enabled
   sroBox.addEventListener('input', function (event) {
-    // Obey settings on whether it should change.
-    if (!substitutionsCheckbox.checked) {
+    if (event.isComposing || !substitutionsCheckbox.checked) {
+      previousSROText = sroBox.value;
       return;
     }
 
@@ -51,7 +51,9 @@ document.addEventListener('DOMContentLoaded', function () {
       const addedChar = newSROText[differentAt];
       const pair = previousChar + addedChar;
 
-      if (isSubstitution(pair)) {
+      // Replacing a selection can also increase the length by one.
+      const suffix = previousSROText.slice(differentAt);
+      if (isSubstitution(pair) && newSROText.slice(differentAt + 1) === suffix) {
         // Pretend we never typed the second character
         event.preventDefault();
 
@@ -59,7 +61,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // then the end of the previous buffer.
         const newString = commonPrefix.substr(0, commonPrefix.length - 1)
           + SUBSTITUTIONS[pair]
-          + previousSROText.substr(differentAt);
+          + suffix;
         previousSROText = event.target.value = newString;
 
         // Move the selection to right after the substitution (or else it moves to the very end)
@@ -105,9 +107,9 @@ document.addEventListener('DOMContentLoaded', function () {
   };
 
   function updateBoxes(data) {
-    if (data.sro)
-      sroBox.value = data.sro;
-    if (data.syl)
+    if (Object.hasOwn(data, "sro"))
+      previousSROText = sroBox.value = data.sro;
+    if (Object.hasOwn(data, "syl"))
       sylBox.value = data.syl;
   }
 
